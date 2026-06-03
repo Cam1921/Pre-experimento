@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RECORDATORIOS AUTOMATICOS</title>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f5f7fb; color: #1e293b; }
+    .topbar { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 16px 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .topbar-left h1 { font-size: 18px; font-weight: 700; color: #1a56db; letter-spacing: 1.5px; }
+    .topbar-left p { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .topbar-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .nav-btn { display: flex; align-items: center; gap: 6px; padding: 8px 18px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; font-size: 13px; font-weight: 500; color: #374151; cursor: pointer; transition: all 0.15s; }
+    .nav-btn:hover { background: #f0f4ff; border-color: #93b4f5; }
+    .nav-btn.active { background: #1a56db; color: #fff; border-color: #1a56db; }
+    .btn-reiniciar { padding: 8px 14px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; font-size: 13px; color: #64748b; cursor: pointer; }
+    .btn-reiniciar:hover { background: #fef2f2; color: #b91c1c; border-color: #fca5a5; }
+    .container { max-width: 1340px; margin: 0 auto; padding: 20px; }
+    .view { display: none; } .view.active { display: block; }
+    .agenda-grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; }
+    @media (max-width: 960px) { .agenda-grid { grid-template-columns: 1fr; } }
+    .card { background: #fff; border-radius: 8px; border: 1px solid #e2e8f0; padding: 22px; }
+    .card-title { font-size: 14px; font-weight: 600; color: #1e293b; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .card-title i { color: #1a56db; width: 18px; height: 18px; }
+    .fg { margin-bottom: 14px; }
+    .fg label { display: block; font-size: 12px; font-weight: 500; color: #475569; margin-bottom: 4px; }
+    .fg input, .fg select { width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; font-family: inherit; color: #1e293b; transition: border 0.15s; }
+    .fg input:focus, .fg select:focus { outline: none; border-color: #1a56db; box-shadow: 0 0 0 3px rgba(26,86,219,0.08); }
+    .fg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .fg-hint { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+    .btn-agendar { width: 100%; padding: 11px; background: #1a56db; color: #fff; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-agendar:hover { background: #1648b8; }
+    .btn-nuevo-pac { width: 100%; padding: 8px; background: #f0f4ff; color: #1a56db; border: 1px solid #c7d7f5; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; margin-bottom: 14px; }
+    .btn-nuevo-pac:hover { background: #dbeafe; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { background: #f8fafc; color: #64748b; font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 0.4px; padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:hover { background: #f8fafc; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+    .b-ok { background: #dcfce7; color: #166534; } .b-wait { background: #fef9c3; color: #854d0e; }
+    .b-fail { background: #fee2e2; color: #991b1b; } .b-cancel { background: #f1f5f9; color: #94a3b8; text-decoration: line-through; }
+    .b-email { background: #dbeafe; color: #1e40af; } .b-wa { background: #d1fae5; color: #065f46; }
+    .b-conf { background: #e0e7ff; color: #3730a3; } .b-ref { background: #fef3c7; color: #92400e; }
+    .b-disp { background: #f0fdf4; color: #059669; } .b-sys { background: #f1f5f9; color: #64748b; }
+    .act-btn { background: none; border: 1px solid #d1d5db; border-radius: 4px; padding: 3px 8px; font-size: 10px; cursor: pointer; font-weight: 500; margin: 1px; }
+    .act-btn.co { color: #059669; border-color: #a7f3d0; } .act-btn.co:hover { background: #dcfce7; }
+    .act-btn.ca { color: #b91c1c; border-color: #fca5a5; } .act-btn.ca:hover { background: #fee2e2; }
+    .empty { text-align: center; padding: 32px; color: #94a3b8; font-size: 13px; }
+    .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+    .cal-header h2 { font-size: 16px; font-weight: 600; color: #1e293b; }
+    .cal-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .cal-controls button { padding: 6px 10px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; cursor: pointer; font-size: 12px; color: #374151; }
+    .cal-controls button:hover { background: #f0f4ff; }
+    .cal-controls select { padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 12px; }
+    .cal-grid { display: grid; grid-template-columns: 56px repeat(7, 1fr); border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #fff; }
+    .cal-day-header { padding: 10px 4px; text-align: center; font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+    .cal-day-header.today { color: #1a56db; }
+    .cal-day-num { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .cal-day-header.today .cal-day-num { background: #1a56db; color: #fff; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+    .cal-time-col { padding: 0; border-right: 1px solid #e2e8f0; background: #fafbfc; }
+    .cal-time-slot { height: 48px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 2px 6px 0 0; font-size: 10px; color: #94a3b8; border-bottom: 1px solid #f1f5f9; }
+    .cal-day-col { border-right: 1px solid #f1f5f9; position: relative; } .cal-day-col:last-child { border-right: none; }
+    .cal-slot { height: 48px; border-bottom: 1px solid #f1f5f9; position: relative; }
+    .cal-event { position: absolute; left: 2px; right: 2px; border-radius: 4px; padding: 3px 6px; font-size: 10px; color: #fff; overflow: hidden; cursor: default; z-index: 1; line-height: 1.3; }
+    .cal-event strong { display: block; font-size: 11px; } .cal-event span { opacity: 0.85; }
+    .log-entry { padding: 12px 16px; border-left: 3px solid #e2e8f0; margin-bottom: 6px; border-radius: 0 6px 6px 0; background: #fff; font-size: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .log-ok { border-left-color: #22c55e; } .log-err { border-left-color: #ef4444; } .log-sys { border-left-color: #94a3b8; }
+    .log-time { font-size: 10px; color: #94a3b8; font-family: monospace; white-space: nowrap; }
+    .log-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
+    .modal-bg { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.3); display: none; align-items: center; justify-content: center; z-index: 100; }
+    .modal-bg.show { display: flex; }
+    .modal { background: #fff; border-radius: 10px; padding: 24px; width: 400px; max-width: 90vw; }
+    .modal h3 { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+    .modal-actions button { padding: 8px 16px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid #d1d5db; }
+    .modal-actions .btn-save { background: #1a56db; color: #fff; border: none; }
+    .toast { position: fixed; top: 16px; right: 16px; background: #1a56db; color: #fff; padding: 10px 18px; border-radius: 6px; font-size: 13px; font-weight: 500; z-index: 1000; transform: translateY(-80px); opacity: 0; transition: all 0.25s; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1>RECORDATORIOS AUTOMATICOS</h1>
+      <p>Cochabamba 2026 - Consultorio Sonrisas Perfectas</p>
+    </div>
+    <div class="topbar-right">
+      <button class="nav-btn active" onclick="cambiarVista('agenda', this)"><i data-lucide="calendar-plus"></i> Agenda</button>
+      <button class="nav-btn" onclick="cambiarVista('calendario', this)"><i data-lucide="calendar-days"></i> Calendario</button>
+      <button class="nav-btn" onclick="cambiarVista('log', this)"><i data-lucide="scroll-text"></i> Log de Recordatorios</button>
+      <button class="btn-reiniciar" onclick="reiniciar()" title="Reiniciar"><i data-lucide="rotate-ccw" style="width:14px;height:14px;vertical-align:middle;"></i></button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- AGENDA -->
+    <div class="view active" id="view-agenda">
+      <div class="agenda-grid">
+        <div class="card">
+          <div class="card-title"><i data-lucide="plus-circle"></i> Agendar Nueva Cita</div>
+          <div class="fg"><label>Paciente</label><select id="f-paciente"><option value="">Seleccionar paciente...</option></select></div>
+          <button class="btn-nuevo-pac" onclick="abrirModal()">+ Registrar nuevo paciente</button>
+          <div class="fg"><label>Tratamiento</label><select id="f-tratamiento"><option value="">Seleccionar...</option>
+            <option>Limpieza dental profunda</option><option>Control de ortodoncia</option><option>Extraccion dental</option>
+            <option>Endodoncia</option><option>Blanqueamiento dental</option><option>Revision general</option>
+            <option>Curacion dental</option><option>Control post-operatorio</option></select></div>
+          <div class="fg-row">
+            <div class="fg"><label>Fecha</label><input type="date" id="f-fecha"></div>
+            <div class="fg"><label>Hora</label><input type="time" id="f-hora"></div>
+          </div>
+          <div class="fg"><label>Odontologo</label><select id="f-odontologo"></select></div>
+          <p class="fg-hint" style="margin-bottom:14px;">Demo: Agenda una cita 4-5 min en el futuro. Confirmacion se envia ~3 min antes, refuerzo ~1 min antes.</p>
+          <button class="btn-agendar" onclick="agendarCita()"><i data-lucide="check" style="width:16px;height:16px;"></i> Agendar Cita</button>
+        </div>
+        <div class="card">
+          <div class="card-title"><i data-lucide="list"></i> Citas Programadas</div>
+          <div style="overflow-x:auto;"><table><thead><tr>
+            <th>Paciente</th><th>Tratamiento</th><th>Odontologo</th><th>Fecha / Hora</th><th>Tiempo</th><th>Estado</th>
+            <th style="text-align:center">Confirmacion</th><th style="text-align:center">Refuerzo</th><th>Acciones</th>
+          </tr></thead><tbody id="tabla-citas"><tr><td colspan="9" class="empty">Sin citas</td></tr></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CALENDARIO -->
+    <div class="view" id="view-calendario">
+      <div class="card">
+        <div class="cal-header">
+          <h2 id="cal-titulo"></h2>
+          <div class="cal-controls">
+            <select id="cal-doctor" onchange="renderCalendario()"><option value="todos">Todos los doctores</option></select>
+            <button onclick="calSemana(-1)">Anterior</button>
+            <button onclick="calHoy()">Hoy</button>
+            <button onclick="calSemana(1)">Siguiente</button>
+          </div>
+        </div>
+        <div id="cal-container"></div>
+      </div>
+    </div>
+
+    <!-- LOG -->
+    <div class="view" id="view-log">
+      <div class="card">
+        <div class="card-title"><i data-lucide="scroll-text"></i> Log de Recordatorios Enviados</div>
+        <div id="log-container"><div class="empty">El sistema revisa citas automaticamente. Los recordatorios se envian de forma automatica.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NUEVO PACIENTE -->
+  <div class="modal-bg" id="modal-pac">
+    <div class="modal">
+      <h3>Registrar Nuevo Paciente</h3>
+      <div class="fg"><label>Nombre completo *</label><input type="text" id="m-nombre" placeholder="Ej: Juan Carlos Perez"></div>
+      <div class="fg"><label>CI *</label><input type="text" id="m-ci" placeholder="1234567"></div>
+      <div class="fg"><label>Telefono (WhatsApp)</label><input type="text" id="m-tel" placeholder="+59170000000"></div>
+      <div class="fg"><label>Email</label><input type="email" id="m-email" placeholder="correo@ejemplo.com"></div>
+      <div class="modal-actions">
+        <button onclick="cerrarModal()">Cancelar</button>
+        <button class="btn-save" onclick="guardarPaciente()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const hoy = new Date();
+    document.getElementById('f-fecha').value = hoy.toISOString().split('T')[0];
+    document.getElementById('f-hora').value = new Date(hoy.getTime() + 5*60000).toTimeString().slice(0,5);
+    let calOffset = 0;
+    lucide.createIcons();
+
+    function cambiarVista(id, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + id).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (id === 'calendario') renderCalendario();
+      if (id === 'log') cargarLog();
+    }
+
+    function toast(msg, err) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.style.background = err ? '#b91c1c' : '#1a56db';
+      t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    // MODAL
+    function abrirModal() { document.getElementById('modal-pac').classList.add('show'); }
+    function cerrarModal() { document.getElementById('modal-pac').classList.remove('show'); ['m-nombre','m-ci','m-tel','m-email'].forEach(i => document.getElementById(i).value = ''); }
+    async function guardarPaciente() {
+      const n = document.getElementById('m-nombre').value.trim();
+      const c = document.getElementById('m-ci').value.trim();
+      const t = document.getElementById('m-tel').value.trim();
+      const e = document.getElementById('m-email').value.trim();
+      if (!n || !c) return toast('Nombre y CI son obligatorios', true);
+      const r = await fetch('/api/pacientes', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({nombre:n,ci:c,telefono:t,email:e}) });
+      if (r.ok) { toast('Paciente registrado: ' + n); cerrarModal(); cargarPacientes(); }
+    }
+
+    // PACIENTES
+    async function cargarPacientes() {
+      const r = await (await fetch('/api/pacientes')).json();
+      const s = document.getElementById('f-paciente'); const v = s.value;
+      s.innerHTML = '<option value="">Seleccionar paciente...</option>' + r.map(p => '<option value="'+p.id+'">'+p.nombre+' (CI: '+p.ci+')</option>').join('');
+      s.value = v;
+    }
+
+    // DOCTORES
+    async function cargarDoctores() {
+      const r = await (await fetch('/api/doctores')).json();
+      document.getElementById('f-odontologo').innerHTML = r.map(d => '<option>'+d+'</option>').join('');
+      const cd = document.getElementById('cal-doctor'); const cv = cd.value;
+      cd.innerHTML = '<option value="todos">Todos los doctores</option>' + r.map(d => '<option value="'+d+'">'+d+'</option>').join('');
+      cd.value = cv;
+    }
+
+    // AGENDAR
+    async function agendarCita() {
+      const p = document.getElementById('f-paciente').value;
+      const tr = document.getElementById('f-tratamiento').value;
+      const fe = document.getElementById('f-fecha').value;
+      const ho = document.getElementById('f-hora').value;
+      const od = document.getElementById('f-odontologo').value;
+      if (!p || !tr || !fe || !ho) return toast('Completa todos los campos', true);
+      const fc = new Date(fe + 'T' + ho + ':00');
+      if (fc <= new Date()) return toast('La cita debe ser futura', true);
+      const r = await fetch('/api/citas', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({pacienteId:p, tratamiento:tr, fechaCita:fc.toISOString(), odontologo:od}) });
+      if (r.ok) { toast('Cita agendada'); document.getElementById('f-paciente').value = ''; document.getElementById('f-tratamiento').value = ''; actualizar(); }
+    }
+
+    // CITAS
+    async function cargarCitas() {
+      const res = await fetch('/api/citas');
+      const citas = await res.json();
+      const tb = document.getElementById('tabla-citas');
+      if (!citas.length) { tb.innerHTML = '<tr><td colspan="9" class="empty">Sin citas</td></tr>'; return; }
+      tb.innerHTML = citas.map(function(c) {
+        var m = c.minutosRestantes, tt, tc;
+        if (c.estado==='cancelada'||c.estado==='disponible') { tt=c.estado==='disponible'?'Disponible':'Cancelada'; tc=c.estado==='disponible'?'b-disp':'b-cancel'; }
+        else if (c.estado==='completada') { tt='Completada'; tc='b-sys'; }
+        else if (c.estado==='confirmada') { tt='Confirmada'; tc='b-ok'; }
+        else if (m<=0) { tt='Ahora'; tc='b-fail'; }
+        else if (m<60) { tt=m+' min'; tc='b-wait'; }
+        else if (m<1440) { tt=Math.floor(m/60)+'h '+m%60+'m'; tc='b-wait'; }
+        else { tt=Math.floor(m/1440)+'d'; tc='b-wait'; }
+
+        var est = c.estado==='confirmada'?'<span class="badge b-ok">Confirmada</span>':c.estado==='cancelada'?'<span class="badge b-cancel">Cancelada</span>':c.estado==='disponible'?'<span class="badge b-disp">Disponible</span>':c.estado==='completada'?'<span class="badge b-sys">Completada</span>':'<span class="badge b-wait">Pendiente</span>';
+        var r1 = c.recordatorio1Enviado ? '<span class="badge b-ok">Enviada</span>' : '<span class="badge b-wait">Pendiente</span>';
+        var r2 = c.recordatorio2Enviado ? '<span class="badge b-ok">Enviado</span>' : '<span class="badge b-wait">Pendiente</span>';
+        if (c.estado==='cancelada'||c.estado==='disponible') { r1='-'; r2='-'; }
+        var act = '';
+        if (c.estado==='pendiente') act = '<button class="act-btn co" onclick="confirmarCita(\''+c.id+'\')">Confirmar</button><button class="act-btn ca" onclick="cancelarCita(\''+c.id+'\')">Cancelar</button>';
+
+        return '<tr style="'+(c.estado==='cancelada'?'opacity:.4;':'')+'">'+
+          '<td><div style="display:flex;align-items:center;gap:8px"><span style="width:4px;height:28px;border-radius:2px;background:'+c.color+'"></span><strong>'+c.paciente+'</strong></div></td>'+
+          '<td>'+c.tratamiento+'</td><td style="font-size:10px">'+c.odontologo+'</td><td style="font-size:11px">'+c.fechaFormateada+'</td>'+
+          '<td><span class="badge '+tc+'">'+tt+'</span></td><td>'+est+'</td>'+
+          '<td style="text-align:center">'+r1+'</td><td style="text-align:center">'+r2+'</td><td style="white-space:nowrap">'+act+'</td></tr>';
+      }).join('');
+      lucide.createIcons();
+    }
+    async function confirmarCita(id) { await fetch('/api/citas/'+id+'/confirmar',{method:'PATCH'}); toast('Confirmada'); actualizar(); }
+    async function cancelarCita(id) { if (!confirm('Cancelar esta cita? Se enviaran ofertas de reasignacion.')) return; await fetch('/api/citas/'+id+'/cancelar',{method:'PATCH'}); toast('Cancelada - Enviando ofertas'); actualizar(); }
+
+    // CALENDARIO
+    function getWeekDates(offset) {
+      var d = new Date(); d.setDate(d.getDate() + offset * 7);
+      var day = d.getDay(); var mon = new Date(d); mon.setDate(d.getDate() - day);
+      var days = []; for (var i = 0; i < 7; i++) { var dd = new Date(mon); dd.setDate(mon.getDate() + i); days.push(dd); }
+      return days;
+    }
+    function calSemana(dir) { calOffset += dir; renderCalendario(); }
+    function calHoy() { calOffset = 0; renderCalendario(); }
+
+    async function renderCalendario() {
+      var days = getWeekDates(calOffset);
+      var meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+      var diasNom = ['DOM','LUN','MAR','MIE','JUE','VIE','SAB'];
+      var hoyStr = new Date().toDateString();
+      document.getElementById('cal-titulo').textContent = meses[days[3].getMonth()] + ' de ' + days[3].getFullYear();
+
+      var doc = document.getElementById('cal-doctor').value;
+      var url = (doc && doc !== 'todos') ? '/api/citas?doctor=' + encodeURIComponent(doc) : '/api/citas';
+      var res = await fetch(url);
+      var citas = await res.json();
+
+      var startH = 7, endH = 21;
+      var html = '<div class="cal-grid"><div class="cal-day-header"></div>';
+      days.forEach(function(d) {
+        var isToday = d.toDateString() === hoyStr;
+        html += '<div class="cal-day-header'+(isToday?' today':'')+'">'+diasNom[d.getDay()]+'<div class="cal-day-num">'+d.getDate()+'</div></div>';
+      });
+      for (var h = startH; h < endH; h++) {
+        var label = h < 12 ? h + ' AM' : (h===12?12:h-12) + ' PM';
+        html += '<div class="cal-time-col"><div class="cal-time-slot">'+label+'</div></div>';
+        days.forEach(function(day, di) { html += '<div class="cal-day-col"><div class="cal-slot" data-day="'+di+'" data-hour="'+h+'"></div></div>'; });
+      }
+      html += '</div>';
+      document.getElementById('cal-container').innerHTML = html;
+
+      citas.forEach(function(c) {
+        if (c.estado === 'cancelada') return;
+        var cd = new Date(c.fechaCita);
+        var dayIdx = -1;
+        for (var i = 0; i < days.length; i++) { if (days[i].toDateString() === cd.toDateString()) { dayIdx = i; break; } }
+        if (dayIdx === -1) return;
+        var hour = cd.getHours(), mins = cd.getMinutes();
+        if (hour < startH || hour >= endH) return;
+        var slot = document.querySelector('.cal-slot[data-day="'+dayIdx+'"][data-hour="'+hour+'"]');
+        if (!slot) return;
+        var ev = document.createElement('div');
+        ev.className = 'cal-event'; ev.style.background = c.color;
+        ev.style.top = (mins / 60 * 48) + 'px'; ev.style.height = '40px';
+        ev.innerHTML = '<strong>'+c.paciente+'</strong><span>'+cd.toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit'})+' - '+c.tratamiento+'</span>';
+        slot.style.position = 'relative'; slot.appendChild(ev);
+      });
+    }
+
+    // LOG
+    async function cargarLog() {
+      var res = await fetch('/api/log');
+      var log = await res.json();
+      var el = document.getElementById('log-container');
+      if (!log.length) { el.innerHTML = '<div class="empty">El sistema revisa citas automaticamente. Los recordatorios se envian de forma automatica.</div>'; return; }
+      var tipos = {confirmacion:['b-conf','Confirmacion'],refuerzo:['b-ref','Refuerzo'],'paciente-confirmo':['b-ok','Paciente confirmo'],'paciente-cancelo':['b-fail','Paciente cancelo'],'oferta-reasignacion':['b-disp','Oferta reasignacion'],'reasignacion-aceptada':['b-ok','Reasignacion aceptada'],'nueva-cita':['b-conf','Nueva cita'],cancelada:['b-fail','Cancelada'],confirmada:['b-ok','Confirmada'],'sin-pacientes':['b-sys','Sin pacientes']};
+      el.innerHTML = log.slice().reverse().map(function(l) {
+        var h = new Date(l.timestamp).toLocaleTimeString('es-BO');
+        var f = new Date(l.timestamp).toLocaleDateString('es-BO');
+        var tp = tipos[l.tipo] || ['b-sys', l.tipo];
+        var cb = l.canal==='email'?'b-email':l.canal==='whatsapp'?'b-wa':'b-sys';
+        var lc = l.exito ? (l.canal==='sistema'?'log-sys':'log-ok') : 'log-err';
+        return '<div class="log-entry '+lc+'"><div><div class="log-badges">'+
+          '<span class="badge '+(l.exito?'b-ok':'b-fail')+'">'+(l.exito?'OK':'Error')+'</span>'+
+          '<span class="badge '+tp[0]+'">'+tp[1]+'</span>'+
+          '<span class="badge '+cb+'">'+l.canal+'</span></div>'+
+          '<div style="font-size:12px;"><strong>'+l.paciente+'</strong>'+(l.tratamiento?' — '+l.tratamiento:'')+
+          (l.exito&&l.destinatario&&l.destinatario!=='N/A'?' &rarr; '+l.destinatario:'')+
+          (!l.exito&&l.error?' &rarr; <span style="color:#b91c1c">'+l.error+'</span>':'')+
+          '</div></div><span class="log-time">'+f+' '+h+'</span></div>';
+      }).join('');
+    }
+
+    // REINICIAR
+    async function reiniciar() {
+      if (!confirm('Reiniciar todos los datos?')) return;
+      await fetch('/api/reiniciar', { method: 'POST' });
+      toast('Sistema reiniciado');
+      cargarPacientes(); cargarDoctores(); actualizar();
+    }
+
+    // AUTO REFRESH
+    function actualizar() {
+      cargarCitas();
+      if (document.getElementById('view-calendario').classList.contains('active')) renderCalendario();
+      if (document.getElementById('view-log').classList.contains('active')) cargarLog();
+    }
+    cargarPacientes(); cargarDoctores(); actualizar();
+    setInterval(actualizar, 5000);
+  </script>
+</body>
+</html>
